@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سٹور مینجر - بزنس گیم</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background: #f4f7f6; margin: 0; padding: 15px; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .card { background: #fff; padding: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 15px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center; }
+        .stat-box { background: #eef2f5; padding: 10px; border-radius: 8px; }
+        .stat-box h4 { margin: 0 0 5px 0; font-size: 14px; color: #666; }
+        .stat-box p { margin: 0; font-size: 18px; font-weight: bold; color: #2e7d32; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; text-align: center; border-bottom: 1px solid #ddd; }
+        th { background: #007bf0; color: white; }
+        button { background: #28a745; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; font-size: 14px; }
+        button:disabled { background: #ccc; }
+        .btn-end-day { background: #007bf0; width: 100%; padding: 12px; font-size: 16px; font-weight: bold; margin-top: 10px; }
+        input[type="number"] { width: 60px; padding: 5px; text-align: center; }
+        .log-box { background: #111; color: #0f0; padding: 10px; border-radius: 5px; height: 120px; overflow-y: auto; font-family: monospace; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2 style="text-align: center;">🛒 Mini Shop Simulator</h2>
+
+    <!-- سٹیٹس کاؤنٹر -->
+    <div class="card stats-grid">
+        <div class="stat-box">
+            <h4>موجودہ کیش</h4>
+            <p id="cash-val">$1000</p>
+        </div>
+        <div class="stat-box">
+            <h4>دن</h4>
+            <p id="day-val">1</p>
+        </div>
+        <div class="stat-box">
+            <h4>دکان کا کرایہ/روز</h4>
+            <p style="color:#c62828;">$30</p>
+        </div>
+    </div>
+
+    <!-- ہول سیل اور سٹاک مینجمنٹ -->
+    <div class="card">
+        <h3>انوینٹری اور قیمت خرید و فروخت</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>آئٹم</th>
+                    <th>ہول سیل ریٹ</th>
+                    <th>موجودہ سٹاک</th>
+                    <th>فروخت کی قیمت</th>
+                    <th>خریدیں</th>
+                </tr>
+            </thead>
+            <tbody id="inventory-table">
+                <!-- JavaScript کے ذریعے ڈاینامک ڈیٹا آئے گا -->
+            </tbody>
+        </table>
+        <button class="btn-end-day" onclick="simulateDay()">دن ختم کریں اور سیلز شروع کریں 🚀</button>
+    </div>
+
+    <!-- بزنس رپورٹ اور لاگ -->
+    <div class="card">
+        <h3>روزانہ کی رپورٹ (Daily Report)</h3>
+        <div class="log-box" id="game-log">
+            > کھیل میں خوش آمدید! ہول سیل سے سامان خریدیں اور فروخت کی قیمت سیٹ کریں۔
+        </div>
+    </div>
+</div>
+
+<script>
+    // گیم کی ابتدائی سٹیٹ
+    let state = {
+        cash: 1000,
+        day: 1,
+        dailyRent: 30,
+        items: [
+            { id: 1, name: 'پانی کی بوتل', cost: 2, price: 4, stock: 0, baseDemand: 20 },
+            { id: 2, name: 'جوس کین', cost: 5, price: 8, stock: 0, baseDemand: 12 },
+            { id: 3, name: 'سنیکس پیکٹ', cost: 3, price: 5, stock: 0, baseDemand: 15 }
+        ]
+    };
+
+    // UI اپ ڈیٹ کرنے کا فنکشن
+    function updateUI() {
+        document.getElementById('cash-val').innerText = `$${state.cash}`;
+        document.getElementById('day-val').innerText = state.day;
+
+        const tableBody = document.getElementById('inventory-table');
+        tableBody.innerHTML = '';
+
+        state.items.forEach(item => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><b>${item.name}</b></td>
+                <td>$${item.cost}</td>
+                <td>${item.stock} عدد</td>
+                <td>
+                    $<input type="number" value="${item.price}" min="${item.cost}" 
+                            onchange="updatePrice(${item.id}, this.value)">
+                </td>
+                <td>
+                    <button onclick="buyStock(${item.id})" ${state.cash < item.cost ? 'disabled' : ''}>+1 خریدیں</button>
+                </td>
+            `;
+            tableBody.appendChild(row);
+        });
+    }
+
+    // ہول سیل سے سٹاک خریدنے کا لاجک
+    function buyStock(itemId) {
+        const item = state.items.find(i => i.id === itemId);
+        if (state.cash >= item.cost) {
+            state.cash -= item.cost;
+            item.stock += 1;
+            log(`آپ نے 1 عدد ${item.name} $${item.cost} میں خریدا۔`);
+            updateUI();
+        }
+    }
+
+    // فروخت کی قیمت تبدیل کرنے کا لاجک
+    function updatePrice(itemId, newPrice) {
+        const item = state.items.find(i => i.id === itemId);
+        item.price = Math.max(item.cost, parseFloat(newPrice) || item.cost);
+        log(`${item.name} کی نئی قیمت $${item.price} سیٹ کر دی گئی۔`);
+    }
+
+    // گاہکوں کا ڈیمانڈ الگورتھم اور دن کا سمولیشن
+    function simulateDay() {
+        log(`--- دن ${state.day} کی سیلز شروع ہو رہی ہیں ---`);
+        let totalRevenue = 0;
+        let totalItemsSold = 0;
+
+        state.items.forEach(item => {
+            if (item.stock > 0) {
+                // اگر قیمت ہول سیل کے بہت قریب ہوگی تو ڈیمانڈ زیادہ ہوگی، اگر زیادہ مہنگی ہوگی تو ڈیمانڈ کم ہوگی
+                let profitMargin = item.price - item.cost;
+                let priceMultiplier = Math.max(0.2, 1.5 - (profitMargin / item.cost));
+                
+                // رینڈم کسٹمرز کی تعداد
+                let potentialCustomers = Math.floor(item.baseDemand * priceMultiplier * (0.8 + Math.random() * 0.4));
+                let sold = Math.min(item.stock, potentialCustomers);
+
+                item.stock -= sold;
+                let revenue = sold * item.price;
+                totalRevenue += revenue;
+                totalItemsSold += sold;
+
+                if(sold > 0) {
+                    log(`${item.name}: ${sold} عدد کِکے ($${revenue})`);
+                } else {
+                    log(`${item.name}: قیمت زیادہ ہونے کی وجہ سے کوئی نہیں بکا۔`);
+                }
+            }
+        });
+
+        // کرایہ وضع کرنا
+        state.cash += totalRevenue;
+        state.cash -= state.dailyRent;
+        let netDailyProfit = totalRevenue - state.dailyRent;
+
+        log(`کل سیلز: $${totalRevenue} | دکان کا کرایہ: -$${state.dailyRent}`);
+        log(`خالص نفع/نقصان: $${netDailyProfit}`);
+
+        if (state.cash <= 0) {
+            alert('دیوالیہ! آپ کا کیش ختم ہو گیا۔ گیم دوبارہ شروع ہو رہی ہے۔');
+            location.reload();
+            return;
+        }
+
+        state.day += 1;
+        updateUI();
+    }
+
+    // لاگ ونڈو میں میسج دکھانے کا فنکشن
+    function log(message) {
+        const logBox = document.getElementById('game-log');
+        logBox.innerHTML += `<div>> ${message}</div>`;
+        logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    // ابتدائی رینڈر
+    updateUI();
+</script>
+</body>
+</html>
